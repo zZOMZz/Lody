@@ -10,7 +10,7 @@
 - 运行前通过 `pnpm e2e:build` 构建一次（`apps/electron/scripts/build-e2e-fast.mjs`，基于内容哈希的增量构建）。场景使用 `apps/electron/out/main/index.js` 和同步到 `apps/electron/resources/cli` 的 CLI，绝不重新构建。
 - 使用真实的 Electron 主进程、预加载脚本、渲染器、IPC 拓扑和随应用提供的 CLI。只有与外部模型或提供方的通信可以模拟，通过统一的 HTTP 控制服务 `ScriptedAcpServer`（`src/harness/scripted-acp-server.ts` + `fixtures/unified-acp.mjs`）实现。
 - 非引导场景直接进入工作区（`forceOnboarding: false`），并通过未打包环境下的 `LODY_E2E=1` 桥接（`window.__LODY_E2E_BRIDGE__`）预置所需的代理和项目。该桥接将操作委托给真实的生产 atom 和命令。
-- 每次运行独占临时 Electron 用户数据目录、Lody 数据目录、工作区、产物目录，以及由内核分配的 CLI 宿主回环端口（Windows 上也可以是唯一的命名管道）。`LODY_E2E=1` 和宿主端点一同传给 Electron 和 CLI 的所有后代进程。绝不能终止或附加到用户现有的 Lody 进程。
+- 每次运行独占临时 Electron 用户数据目录、Lody 数据目录、工作区、产物目录，以及由内核分配的 CLI 宿主回环端口（Windows 上也可以是唯一的命名管道）。`LODY_E2E=1` 和宿主端点一同传给 Electron 及所有派生的 CLI 进程。绝不能终止或附加到用户现有的 Lody 进程。
 - 场景默认在彼此隔离的 Electron worker 中并行运行。为了将本地迭代缩短到 2 秒以内，`pnpm e2e:warm`（`LODY_E2E_WARM=1`）会在同一 worker 内跨非 `@isolated` 测试文件复用 Electron 和 CLI 进程。重启或终止 Electron、更改主题、快捷键或引导流程，或安装初始化脚本的测试，均应标记为 `@isolated`。
 - 未打包的冒烟测试在一次性配置中设置仅供开发使用的现有明文认证存储标志（`LODY_ELECTRON_PLAINTEXT_AUTH_STORAGE=1`，macOS 上还加上 `--use-mock-keychain`），以避免 macOS 钥匙串审批和“找不到钥匙串”（Keychain Not Found）对话框。这类运行不能验证原生钥匙串的验收情况，也不能验证打包应用的认证行为。
 - 嵌入本项目的仓库可以启动同一桌面端的自有组合。为此可设置 `LODY_E2E_APP_DIR`（包含 `package.json`、`out/` 和 `resources/cli/` 的目录）、`LODY_E2E_APP_CONFIG`（JSON `{ env, args }`），以及 `LODY_E2E_TARGET` / `LODY_E2E_TARGET_MODULE`（调用 `registerPlaywrightDesktopTarget`）。不设置时，测试框架原样启动 OSS 构建。隔离配置项始终优先于额外配置值，本仓库不指名任何私有内容。
